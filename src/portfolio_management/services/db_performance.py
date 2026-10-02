@@ -65,6 +65,50 @@ def portfolio_value_history(
     return pd.DataFrame(records, columns=["Date", "Portfolio Value"])
 
 
+def portfolio_value_facets(
+    account_mode: str = LIVE_MODE,
+    reporting_currency: str = "GBP",
+    start_date: date | None = None,
+    end_date: date | None = None,
+    portfolio_id: int | None = None,
+) -> pd.DataFrame:
+    """Daily account and category values, including cash balances."""
+    columns = ["Date", "Facet", "Group", "Portfolio Value"]
+    records = []
+    with get_session_factory()() as session:
+        rows = _transaction_rows(session, account_mode, portfolio_id)
+        if not rows:
+            return pd.DataFrame(columns=columns)
+        accounts = defaultdict(list)
+        for row in rows:
+            accounts[row[2].id].append(row)
+        current = max(start_date or date.min, min(row[0].date.date() for row in rows))
+        end_date = end_date or date.today()
+        while current <= end_date:
+            categories = defaultdict(Decimal, {"CASH": Decimal(0)})
+            for row in rows:
+                if row[4] is not None:
+                    categories[row[4].asset_class.value] += Decimal(0)
+            for account_id, account_rows in accounts.items():
+                account, broker = account_rows[0][2:4]
+                value = _portfolio_value(
+                    session, account_rows, current, reporting_currency.upper(), categories
+                )
+                records.append({
+                    "Date": current.isoformat(), "Facet": "Portfolio Accounts",
+                    "Group": f"{broker.name} / {account.name} [{account_id}]",
+                    "Portfolio Value": float(value),
+                })
+            for category, value in sorted(categories.items()):
+                records.append({
+                    "Date": current.isoformat(), "Facet": "Asset Categories",
+                    "Group": category.replace("_", " ").title(),
+                    "Portfolio Value": float(value),
+                })
+            current += timedelta(days=1)
+    return pd.DataFrame(records, columns=columns)
+
+
 def asset_price_history(
     account_mode: str = LIVE_MODE,
     start_date: date | None = None,
@@ -268,6 +312,7 @@ def _portfolio_value(
     rows: list[tuple[Transaction, Portfolio, Account, Broker, Security | None]],
     as_of_date: date,
     reporting_currency: str,
+    category_totals: dict[str, Decimal] | None = None,
 ) -> Decimal:
     quantities: defaultdict[int, Decimal] = defaultdict(Decimal)
     cash: defaultdict[tuple[int, str], Decimal] = defaultdict(Decimal)
@@ -322,13 +367,16 @@ def _portfolio_value(
 
     total = Decimal("0")
     for (_, currency), amount in cash.items():
-        total += _convert_currency(
+        value = _convert_currency(
             session,
             amount,
             currency,
             reporting_currency,
             as_of_date,
         )
+        total += value
+        if category_totals is not None:
+            category_totals["CASH"] += value
     for security_id, quantity in quantities.items():
         if quantity == 0:
             continue
@@ -338,13 +386,16 @@ def _portfolio_value(
         price = _latest_price(session, security, as_of_date)
         if price is None:
             continue
-        total += _convert_currency(
+        value = _convert_currency(
             session,
             quantity * price,
             security.currency_code,
             reporting_currency,
             as_of_date,
         )
+        total += value
+        if category_totals is not None:
+            category_totals[security.asset_class.value] += value
     return total
 
 

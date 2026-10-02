@@ -23,6 +23,7 @@ from portfolio_management.services.db_performance import (
     asset_price_history,
     cash_flow_history,
     portfolio_value_history,
+    portfolio_value_facets,
 )
 from portfolio_management.services.performance import (
     benchmark_metrics,
@@ -39,6 +40,7 @@ from portfolio_management.tabs.performance import (
     _default_window,
     _padded_axis_range,
     _portfolio_value_figure,
+    _value_facets_figure,
 )
 
 
@@ -111,6 +113,20 @@ def test_performance_data_layer_extracts_values_prices_and_external_flows(
     prices = asset_price_history(end_date=date(2026, 1, 2))
 
     assert list(values["Portfolio Value"]) == [100.0, 110.0]
+    facets = portfolio_value_facets(end_date=date(2026, 1, 2))
+    for facet in ["Portfolio Accounts", "Asset Categories"]:
+        totals = facets[facets["Facet"] == facet].groupby("Date")["Portfolio Value"].sum()
+        assert totals.tolist() == [100.0, 110.0]
+    assert facets[facets["Group"] == "Cash"]["Portfolio Value"].tolist() == [0.0, 0.0]
+    assert portfolio_value_facets(account_mode=SANDBOX_MODE).empty
+    assert portfolio_value_facets(portfolio_id=-1).empty
+    scoped = portfolio_value_facets(start_date=date(2026, 1, 2), end_date=date(2026, 1, 2))
+    assert set(scoped["Date"]) == {"2026-01-02"}
+    figure = _value_facets_figure(facets, "Asset Categories", "GBP")
+    assert {item.text for item in figure.layout.annotations} == {"Cash", "Equity"}
+    assert len(figure.data) == 4
+    assert figure.layout.yaxis.tickprefix == "GBP "
+
     assert flows.to_dict("records") == [{"Date": "2026-01-01", "Cash Flow": 100.0}]
     assert list(prices["Close"]) == [10.0, 11.0]
 
@@ -383,3 +399,24 @@ def test_dynamic_axis_range_adds_five_percent_padding() -> None:
 
 def test_app_mode_filter_exposes_live_and_test_only() -> None:
     assert APP_ACCOUNT_MODE_CHOICES == [LIVE_MODE, SANDBOX_MODE]
+
+
+def test_value_facets_percentage_uses_each_groups_start_and_secondary_axis() -> None:
+    values = pd.DataFrame({
+        "Date": ["2026-01-01", "2026-01-02"] * 3,
+        "Facet": ["Portfolio Accounts"] * 6,
+        "Group": ["A", "A", "B", "B", "C", "C"],
+        "Portfolio Value": [100, 110, 200, 150, 0, 50],
+    })
+    figure = _value_facets_figure(values, "Portfolio Accounts", "EUR")
+    assert np.allclose(figure.data[1].y, [0, 10])
+    assert np.allclose(figure.data[3].y, [0, -25])
+    assert all(np.isnan(value) for value in figure.data[5].y)
+    for index in (0, 2, 4):
+        primary, secondary = figure.data[index:index + 2]
+        assert primary.xaxis == secondary.xaxis
+        assert primary.yaxis != secondary.yaxis
+        axis = figure.layout["yaxis" + secondary.yaxis.removeprefix("y")]
+        assert axis.overlaying == primary.yaxis
+        assert axis.side == "right"
+        assert axis.ticksuffix == "%"

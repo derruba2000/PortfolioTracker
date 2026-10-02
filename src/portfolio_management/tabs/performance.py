@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
 from portfolio_management.services.analytics import (
     LIVE_MODE,
@@ -32,6 +33,8 @@ from portfolio_management.services.performance import (
     performance_dataset,
     risk_metrics,
 )
+
+from portfolio_management.services.db_performance import portfolio_value_facets
 
 REPORTING_CURRENCIES = ["GBP", "EUR", "USD"]
 
@@ -117,6 +120,9 @@ def _performance_payload(
     scoped_flows = _filter_frame_by_date(flows, start_date, end_date)
     scoped_prices = _filter_frame_by_date(prices, start_date, end_date)
 
+    facets = portfolio_value_facets(
+        account_mode, reporting_currency, start_date, end_date, portfolio_id
+    )
     twr = calculate_twr(scoped_values, scoped_flows)
     mwr = calculate_mwr(scoped_values, scoped_flows)
     drawdown = drawdown_curve(scoped_values)
@@ -149,6 +155,8 @@ def _performance_payload(
         _metric_table(comparison),
         _correlation_figure(correlations),
         _stress_figure(stress),
+        _value_facets_figure(facets, "Portfolio Accounts", reporting_currency),
+        _value_facets_figure(facets, "Asset Categories", reporting_currency),
     )
 
 
@@ -202,6 +210,13 @@ def build_performance_tab(mode_toggle: gr.Radio) -> dict[str, Any]:
                 portfolio_value_plot = gr.Plot(
                     value=initial_analysis[0],
                     label="Portfolio Value Evolution",
+                )
+
+                account_facets_plot = gr.Plot(
+                    value=initial_analysis[8], label="Portfolio Accounts",
+                )
+                category_facets_plot = gr.Plot(
+                    value=initial_analysis[9], label="Asset Categories",
                 )
 
             with gr.Tab("Returns & Risk"):
@@ -271,6 +286,8 @@ def build_performance_tab(mode_toggle: gr.Radio) -> dict[str, Any]:
                 benchmark_metrics_table,
                 correlation_plot,
                 stress_plot,
+                account_facets_plot,
+                category_facets_plot,
             ],
         )
         benchmark_choice.change(
@@ -295,6 +312,8 @@ def build_performance_tab(mode_toggle: gr.Radio) -> dict[str, Any]:
                 benchmark_metrics_table,
                 correlation_plot,
                 stress_plot,
+                account_facets_plot,
+                category_facets_plot,
             ],
         )
         portfolio_filter.change(
@@ -319,6 +338,8 @@ def build_performance_tab(mode_toggle: gr.Radio) -> dict[str, Any]:
                 benchmark_metrics_table,
                 correlation_plot,
                 stress_plot,
+                account_facets_plot,
+                category_facets_plot,
             ],
         )
         reporting_currency.change(
@@ -343,6 +364,8 @@ def build_performance_tab(mode_toggle: gr.Radio) -> dict[str, Any]:
                 benchmark_metrics_table,
                 correlation_plot,
                 stress_plot,
+                account_facets_plot,
+                category_facets_plot,
             ],
         )
 
@@ -361,6 +384,8 @@ def build_performance_tab(mode_toggle: gr.Radio) -> dict[str, Any]:
         "benchmark_metrics_table": benchmark_metrics_table,
         "correlation_plot": correlation_plot,
         "stress_plot": stress_plot,
+        "account_facets_plot": account_facets_plot,
+        "category_facets_plot": category_facets_plot,
     }
 
 
@@ -399,6 +424,62 @@ def _portfolio_value_figure(
     if y_range is not None:
         figure.update_yaxes(range=list(y_range))
     figure.update_yaxes(tickprefix=f"{currency} ", tickformat=",.2f")
+    return figure
+
+
+def _value_facets_figure(
+    values: pd.DataFrame, facet: str, reporting_currency: str,
+) -> go.Figure:
+    frame = values[values["Facet"] == facet].sort_values(["Group", "Date"])
+    title = f"Value Evolution by {facet}"
+    if frame.empty:
+        return _empty_figure(title)
+    currency = str(reporting_currency or "GBP").upper()
+    groups = list(frame.groupby("Group", sort=True))
+    columns = min(2, len(groups))
+    rows = (len(groups) + columns - 1) // columns
+    figure = make_subplots(
+        rows=rows, cols=columns,
+        specs=[[
+            {"secondary_y": True} if row * columns + col < len(groups) else None
+            for col in range(columns)
+        ] for row in range(rows)],
+        subplot_titles=[name for name, _ in groups],
+        horizontal_spacing=0.22,
+        vertical_spacing=min(0.16, 0.3 / rows),
+    )
+    for index, (_, group) in enumerate(groups):
+        row, col = divmod(index, columns)
+        row, col = row + 1, col + 1
+        amounts = group["Portfolio Value"]
+        baseline = amounts.iloc[0]
+        # A zero starting value has no defined percentage change.
+        variation = (amounts / baseline - 1) * 100 if baseline != 0 else amounts * np.nan
+        figure.add_trace(go.Scatter(
+            x=group["Date"], y=amounts, mode="lines", name="Value",
+            legendgroup="value", showlegend=index == 0,
+            line={"color": "#0ea5e9"},
+            hovertemplate="%{x|%d %b %Y}<br>" + currency + " %{y:,.2f}<extra>Value</extra>",
+        ), row=row, col=col, secondary_y=False)
+        figure.add_trace(go.Scatter(
+            x=group["Date"], y=variation, mode="lines", name="Change since start (%)",
+            legendgroup="change", showlegend=index == 0, connectgaps=False,
+            line={"color": "#f97316", "dash": "dash"},
+            hovertemplate="%{x|%d %b %Y}<br>%{y:+.2f}%<extra>Change since start</extra>",
+        ), row=row, col=col, secondary_y=True)
+        figure.update_yaxes(
+            title_text=f"Value ({currency})", tickprefix=f"{currency} ", tickformat=",.2f",
+            row=row, col=col, secondary_y=False,
+        )
+        figure.update_yaxes(
+            title_text="Change (%)", ticksuffix="%", showgrid=False,
+            row=row, col=col, secondary_y=True,
+        )
+    figure.update_xaxes(title_text="Date")
+    figure.update_layout(
+        title=title, height=max(360, 300 * rows), hovermode="x unified", separators=".,",
+        legend={"orientation": "h", "y": -0.2},
+    )
     return figure
 
 

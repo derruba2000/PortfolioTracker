@@ -411,6 +411,8 @@ def build_app() -> gr.Blocks:
                 performance["benchmark_metrics_table"],
                 performance["correlation_plot"],
                 performance["stress_plot"],
+                performance["account_facets_plot"],
+                performance["category_facets_plot"],
             ],
         )
         mode_toggle.change(
