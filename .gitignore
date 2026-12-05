@@ -7,6 +7,9 @@ __pycache__/
 .ruff_cache/
 dist/
 build/
+release/
+*.spec
+!packaging/*.spec
 *.egg-info/
 **/.DS_Store
 .env

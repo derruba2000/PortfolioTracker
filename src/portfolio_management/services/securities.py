@@ -68,15 +68,15 @@ def create_security(
 
     clean_description = (description or "").strip() or None
     clean_asset_class = (asset_class or "").strip().upper()
-    if not is_known_asset_class(clean_asset_class):
-        raise ValueError("Asset class must be selected from the database list.")
-    asset_class_value = AssetClass(clean_asset_class)
     clean_asset_subclass = (asset_subclass or "").strip().upper()
     if clean_asset_subclass not in ASSET_SUBCLASS_CHOICES:
         raise ValueError("Asset subclass must be selected from the list.")
 
     session_factory = get_session_factory()
     with session_factory() as session:
+        if not is_known_asset_class(clean_asset_class, session=session):
+            raise ValueError("Asset class must be selected from the database list.")
+        asset_class_value = AssetClass(clean_asset_class)
         normalized_currency = ensure_currency_code(session, currency_code)
         security = session.scalar(select(Security).where(Security.ticker == clean_ticker))
         if security is None:

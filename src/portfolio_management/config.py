@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import json
+import sys
 import warnings
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -65,8 +66,22 @@ class Settings:
         return f"sqlite:///{self.database_path}"
 
 
-def load_settings() -> Settings:
+def _load_runtime_dotenv() -> None:
+    """Load .env from CWD or executable directory when frozen, else default."""
+    if getattr(sys, "frozen", False):
+        candidates = (
+            Path.cwd() / ".env",
+            Path(sys.executable).resolve().parent / ".env",
+        )
+        for candidate in candidates:
+            if candidate.is_file():
+                load_dotenv(dotenv_path=candidate)
+                return
     load_dotenv()
+
+
+def load_settings() -> Settings:
+    _load_runtime_dotenv()
     database_path = Path(os.getenv("DATABASE_PATH", str(DEFAULT_DATABASE_PATH))).expanduser()
     theme_name = DEFAULT_THEME_NAME
     export_symbols_csv_path: Path | None = None
