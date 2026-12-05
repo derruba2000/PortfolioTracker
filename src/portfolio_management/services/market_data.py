@@ -9,7 +9,6 @@ from typing import Any
 
 import pandas as pd
 import yfinance as yf
-from deltalake import DeltaTable
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -500,6 +499,8 @@ def _decimal_at(history: pd.DataFrame, column_name: str, index: Any) -> Decimal 
 
 
 def _read_delta_ohlcv(path: str | Path) -> list[dict[str, Any]]:
+    from deltalake import DeltaTable
+
     frame = DeltaTable(str(path)).to_pandas()
     frame.columns = [str(column).strip().lower() for column in frame.columns]
     required = {"symbol", "date", "open", "high", "low", "close", "volume"}

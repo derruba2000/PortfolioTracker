@@ -6,7 +6,10 @@ This module wires cross-tab callbacks and launches the app.
 """
 from __future__ import annotations
 
+import argparse
 import base64
+import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import gradio as gr
@@ -77,7 +80,20 @@ body .gradio-container .wrap {
 }
 """
 
-APP_FAVICON_PATH = Path(__file__).resolve().parent / "assets" / "Icon_Portfolio_Tracker.png"
+def _resolve_asset_path(filename: str) -> Path:
+    local_path = Path(__file__).resolve().parent / "assets" / filename
+    if local_path.exists():
+        return local_path
+    if getattr(sys, "frozen", False):
+        meipass = getattr(sys, "_MEIPASS", "")
+        if meipass:
+            frozen_path = Path(meipass) / "portfolio_management" / "assets" / filename
+            if frozen_path.exists():
+                return frozen_path
+    return local_path
+
+
+APP_FAVICON_PATH = _resolve_asset_path("Icon_Portfolio_Tracker.png")
 
 
 def _build_icon_data_uri(icon_path: Path) -> str | None:
@@ -605,12 +621,38 @@ def build_app() -> gr.Blocks:
     return app
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Launch the Portfolio Tracker web UI.")
+    parser.add_argument("--host", default=None, help="Server host address to bind.")
+    parser.add_argument("--port", type=int, default=None, help="Server TCP port.")
+    parser.add_argument(
+        "--inbrowser",
+        action="store_true",
+        help="Open the UI in the default web browser on launch.",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Initialize DB, build the Gradio app, and exit without launching.",
+    )
+    args = parser.parse_args(argv)
+
     initialize_database()
-    launch_kwargs: dict[str, str] = {}
+    app = build_app()
+    if args.check:
+        print("Portfolio Tracker check passed.")
+        return
+
+    launch_kwargs: dict[str, object] = {}
     if APP_FAVICON_PATH.exists():
         launch_kwargs["favicon_path"] = str(APP_FAVICON_PATH)
-    build_app().launch(**launch_kwargs)
+    if args.host:
+        launch_kwargs["server_name"] = args.host
+    if args.port is not None:
+        launch_kwargs["server_port"] = args.port
+    if args.inbrowser:
+        launch_kwargs["inbrowser"] = True
+    app.launch(**launch_kwargs)
 
 
 

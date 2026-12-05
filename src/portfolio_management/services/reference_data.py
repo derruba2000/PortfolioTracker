@@ -120,10 +120,12 @@ def ensure_currency_code(session: Session, code: str) -> str:
     return normalized
 
 
-def is_known_asset_class(code: str) -> bool:
+def is_known_asset_class(code: str, session: Session | None = None) -> bool:
     normalized = (code or "").strip().upper()
     if not normalized:
         return False
-    session_factory = get_session_factory()
-    with session_factory() as session:
+    if session is not None:
         return session.scalar(select(AssetClassOption).where(AssetClassOption.code == normalized)) is not None
+    session_factory = get_session_factory()
+    with session_factory() as own_session:
+        return own_session.scalar(select(AssetClassOption).where(AssetClassOption.code == normalized)) is not None
