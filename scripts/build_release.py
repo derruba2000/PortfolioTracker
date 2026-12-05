@@ -239,6 +239,21 @@ def cmd_verify(target_dir: Path | None, static_only: bool) -> int:
             _run_checked([str(app_bin), "--check"], tmp_path, env, timeout=120)
             print(f"  [App Check OK] {app_bin.name} (--help, --check)", flush=True)
 
+            # Verify default DATABASE_PATH fallback (no DATABASE_PATH env var or .env)
+            default_home = tmp_path / "default_home"
+            default_home.mkdir(parents=True, exist_ok=True)
+            default_env = os.environ.copy()
+            default_env.pop("DATABASE_PATH", None)
+            default_env["HOME"] = str(default_home)
+            default_env["USERPROFILE"] = str(default_home)
+            default_env["GRADIO_ANALYTICS_ENABLED"] = "False"
+            default_env["PYTHONUNBUFFERED"] = "1"
+            _run_checked([str(app_bin), "--check"], default_home, default_env, timeout=120)
+            default_db = default_home / ".portfolio_management" / "portfolio_management.sqlite3"
+            if not default_db.is_file():
+                raise SystemExit(f"{app_bin.name} --check did not create default DB at {default_db}")
+            print(f"  [Default DB OK] {default_db}", flush=True)
+
             port = _pick_free_port()
             url = f"http://127.0.0.1:{port}/"
             smoke_log = tmp_path / "app_smoke.log"

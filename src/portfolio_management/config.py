@@ -13,9 +13,8 @@ from cryptography.fernet import Fernet, InvalidToken
 from dotenv import load_dotenv
 
 
-DEFAULT_DATABASE_PATH = Path(
-    "/Users/joaoramo/Data/trading_experiment/portfolio_management.sqlite3"
-)
+DEFAULT_DATA_DIR = Path.home() / ".portfolio_management"
+DEFAULT_DATABASE_PATH = DEFAULT_DATA_DIR / "portfolio_management.sqlite3"
 DEFAULT_THEME_NAME = "Soft"
 DEFAULT_PRICE_DROP_THRESHOLD_PCT = Decimal("0.5")
 DEFAULT_DRIFT_TOLERANCE_PCT = Decimal("5.0")
@@ -26,9 +25,9 @@ DEFAULT_API_USAGE = "OLLAMA"
 DEFAULT_NVIDIA_API_MODEL = "meta/llama-3.3-70b-instruct"
 DEFAULT_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
 DEFAULT_NVIDIA_VERIFY_SSL = False
-SETTINGS_PATH = Path.home() / ".portfolio_management" / "settings.json"
-SECRETS_PATH = Path.home() / ".portfolio_management" / "secrets.json"
-SECRET_KEY_PATH = Path.home() / ".portfolio_management" / "secrets.key"
+SETTINGS_PATH = DEFAULT_DATA_DIR / "settings.json"
+SECRETS_PATH = DEFAULT_DATA_DIR / "secrets.json"
+SECRET_KEY_PATH = DEFAULT_DATA_DIR / "secrets.key"
 
 
 _MISSING = object()
@@ -82,7 +81,10 @@ def _load_runtime_dotenv() -> None:
 
 def load_settings() -> Settings:
     _load_runtime_dotenv()
-    database_path = Path(os.getenv("DATABASE_PATH", str(DEFAULT_DATABASE_PATH))).expanduser()
+    raw_db_path = os.getenv("DATABASE_PATH", "").strip()
+    database_path = (
+        Path(raw_db_path).expanduser() if raw_db_path else DEFAULT_DATABASE_PATH
+    )
     theme_name = DEFAULT_THEME_NAME
     export_symbols_csv_path: Path | None = None
     market_prices_delta_path: Path | None = None

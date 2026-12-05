@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, inspect, select, text
@@ -8,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from portfolio_management.config import (
+    DEFAULT_DATABASE_PATH,
     DiscordWebhookConfigurationWarning,
     load_settings,
     save_settings,
@@ -120,3 +122,14 @@ def test_portfolio_alert_schema_defaults_and_unique_hash() -> None:
                 )
             )
             session.commit()
+
+
+def test_default_database_path_uses_user_home_directory(monkeypatch) -> None:
+    monkeypatch.setattr("portfolio_management.config.load_dotenv", lambda *args, **kwargs: None)
+    assert DEFAULT_DATABASE_PATH == Path.home() / ".portfolio_management" / "portfolio_management.sqlite3"
+
+    monkeypatch.delenv("DATABASE_PATH", raising=False)
+    assert load_settings().database_path == DEFAULT_DATABASE_PATH
+
+    monkeypatch.setenv("DATABASE_PATH", "   ")
+    assert load_settings().database_path == DEFAULT_DATABASE_PATH
