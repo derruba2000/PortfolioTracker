@@ -133,3 +133,30 @@ def test_default_database_path_uses_user_home_directory(monkeypatch) -> None:
 
     monkeypatch.setenv("DATABASE_PATH", "   ")
     assert load_settings().database_path == DEFAULT_DATABASE_PATH
+
+
+def test_theme_contrast_and_tab_styles(monkeypatch, tmp_path) -> None:
+    from portfolio_management.app import APP_THEME_CSS, _build_theme, build_app
+
+    theme = _build_theme("Soft")
+    assert theme.body_background_fill != "#ffffff"
+    assert theme.body_text_color == "#f8fafc"
+    assert theme.body_text_color_dark == "#f8fafc"
+
+    for selector in (
+        ".tab-nav button",
+        'button[role="tab"]',
+        ".tab-nav button.selected",
+        'button[role="tab"][aria-selected="true"]',
+        ".theme-base",
+        ".theme-soft",
+        ".theme-monochrome",
+        ".theme-glass",
+        ".theme-ocean",
+    ):
+        assert selector in APP_THEME_CSS
+    assert "--tracker-accent-text: #111827;" in APP_THEME_CSS
+
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "theme_check.sqlite3"))
+    app = build_app()
+    assert "portfolio_tracker_theme" in (app.head or "")

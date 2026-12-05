@@ -59,17 +59,145 @@ from portfolio_management.services.accounts import (
 
 
 APP_THEME_CSS = """
-:root { --tracker-accent: #0ea5e9; --tracker-surface: #1f2937; --tracker-border: #4b5563; }
-.theme-base { --tracker-accent: #2563eb; --tracker-surface: #1f2937; --tracker-border: #4b5563; }
-.theme-soft { --tracker-accent: #10b981; --tracker-surface: #1f2937; --tracker-border: #4b5563; }
-.theme-monochrome { --tracker-accent: #d1d5db; --tracker-surface: #1f2937; --tracker-border: #6b7280; }
-.theme-glass { --tracker-accent: #8b5cf6; --tracker-surface: #1f2937; --tracker-border: #4b5563; }
-.theme-ocean { --tracker-accent: #0891b2; --tracker-surface: #1f2937; --tracker-border: #4b5563; }
+:root,
+.theme-soft {
+    --tracker-accent: #10b981;
+    --tracker-accent-hover: #059669;
+    --tracker-accent-text: #ffffff;
+    --tracker-surface: #0f172a;
+    --tracker-panel: #1e293b;
+    --tracker-tab-bg: #1e293b;
+    --tracker-tab-hover-bg: #334155;
+    --tracker-border: #475569;
+    --tracker-text: #f8fafc;
+    --tracker-text-muted: #e2e8f0;
+}
+.theme-base {
+    --tracker-accent: #2563eb;
+    --tracker-accent-hover: #1d4ed8;
+    --tracker-accent-text: #ffffff;
+    --tracker-surface: #111827;
+    --tracker-panel: #1f2937;
+    --tracker-tab-bg: #1f2937;
+    --tracker-tab-hover-bg: #374151;
+    --tracker-border: #4b5563;
+    --tracker-text: #f8fafc;
+    --tracker-text-muted: #e2e8f0;
+}
+.theme-monochrome {
+    --tracker-accent: #e5e7eb;
+    --tracker-accent-hover: #f3f4f6;
+    --tracker-accent-text: #111827;
+    --tracker-surface: #121212;
+    --tracker-panel: #1e1e1e;
+    --tracker-tab-bg: #1e1e1e;
+    --tracker-tab-hover-bg: #2e2e2e;
+    --tracker-border: #525252;
+    --tracker-text: #f8fafc;
+    --tracker-text-muted: #e2e8f0;
+}
+.theme-glass {
+    --tracker-accent: #8b5cf6;
+    --tracker-accent-hover: #7c3aed;
+    --tracker-accent-text: #ffffff;
+    --tracker-surface: #131126;
+    --tracker-panel: #1e1b38;
+    --tracker-tab-bg: #1e1b38;
+    --tracker-tab-hover-bg: #312c56;
+    --tracker-border: #4c467a;
+    --tracker-text: #f8fafc;
+    --tracker-text-muted: #e2e8f0;
+}
+.theme-ocean {
+    --tracker-accent: #0891b2;
+    --tracker-accent-hover: #0e7490;
+    --tracker-accent-text: #ffffff;
+    --tracker-surface: #0b1926;
+    --tracker-panel: #12283d;
+    --tracker-tab-bg: #12283d;
+    --tracker-tab-hover-bg: #1d3c59;
+    --tracker-border: #335c81;
+    --tracker-text: #f8fafc;
+    --tracker-text-muted: #e2e8f0;
+}
 
-body, body .gradio-container { background: var(--tracker-surface) !important; }
+:root,
+.theme-soft,
+.theme-base,
+.theme-monochrome,
+.theme-glass,
+.theme-ocean {
+    --body-background-fill: var(--tracker-surface);
+    --body-text-color: var(--tracker-text);
+    --body-text-color-subdued: var(--tracker-text-muted);
+    --block-background-fill: var(--tracker-panel);
+    --panel-background-fill: var(--tracker-panel);
+    --border-color-primary: var(--tracker-border);
+}
+
+body, body .gradio-container {
+    background: var(--tracker-surface) !important;
+    color: var(--tracker-text) !important;
+}
+body .gradio-container h1,
+body .gradio-container h2,
+body .gradio-container h3,
+body .gradio-container h4,
+body .gradio-container .prose,
+body .gradio-container label,
+body .gradio-container span[data-testid="block-info"] {
+    color: var(--tracker-text) !important;
+}
+body .gradio-container span[data-testid="block-info"],
+body .gradio-container .prose p {
+    color: var(--tracker-text-muted) !important;
+}
+
+body .gradio-container .tab-nav,
+body .gradio-container [role="tablist"] {
+    background: var(--tracker-panel) !important;
+    border-bottom: 1px solid var(--tracker-border) !important;
+    border-radius: 8px 8px 0 0;
+    padding: 6px 6px 0 6px !important;
+    gap: 4px !important;
+}
+body .gradio-container .tab-nav button,
+body .gradio-container [role="tablist"] button[role="tab"] {
+    color: var(--tracker-text-muted) !important;
+    background: var(--tracker-tab-bg) !important;
+    border: 1px solid transparent !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 6px 6px 0 0 !important;
+    font-weight: 500 !important;
+    padding: 8px 14px !important;
+}
+body .gradio-container .tab-nav button:hover,
+body .gradio-container [role="tablist"] button[role="tab"]:hover {
+    color: var(--tracker-text) !important;
+    background: var(--tracker-tab-hover-bg) !important;
+}
+body .gradio-container .tab-nav button.selected,
+body .gradio-container [role="tablist"] button[role="tab"][aria-selected="true"] {
+    color: var(--tracker-accent-text) !important;
+    background: var(--tracker-accent) !important;
+    border-color: var(--tracker-accent) !important;
+    font-weight: 700 !important;
+}
+
 body .gradio-container button.primary {
     background: var(--tracker-accent) !important;
     border-color: var(--tracker-accent) !important;
+    color: var(--tracker-accent-text) !important;
+}
+body .gradio-container button.primary:hover {
+    background: var(--tracker-accent-hover) !important;
+    border-color: var(--tracker-accent-hover) !important;
+    color: var(--tracker-accent-text) !important;
+}
+body .gradio-container button.secondary {
+    background: var(--tracker-tab-hover-bg) !important;
+    border-color: var(--tracker-border) !important;
+    color: var(--tracker-text) !important;
 }
 body .gradio-container .block,
 body .gradio-container .panel,
@@ -108,11 +236,68 @@ APP_TITLE_ICON_DATA_URI = _build_icon_data_uri(APP_FAVICON_PATH)
 
 def _build_theme(theme_name: str) -> gr.themes.Base:
     _ = theme_name
-    # Keep a neutral base and drive theme color from CSS classes for instant switching.
+    # Keep a high-contrast dark palette across both light and dark token sets.
     return gr.themes.Base(
         primary_hue=gr.themes.colors.slate,
         secondary_hue=gr.themes.colors.gray,
-        neutral_hue=gr.themes.colors.gray,
+        neutral_hue=gr.themes.colors.slate,
+    ).set(
+        body_background_fill="#0f172a",
+        body_background_fill_dark="#0f172a",
+        body_text_color="#f8fafc",
+        body_text_color_dark="#f8fafc",
+        body_text_color_subdued="#cbd5e1",
+        body_text_color_subdued_dark="#cbd5e1",
+        background_fill_primary="#1e293b",
+        background_fill_primary_dark="#1e293b",
+        background_fill_secondary="#0f172a",
+        background_fill_secondary_dark="#0f172a",
+        block_background_fill="#1e293b",
+        block_background_fill_dark="#1e293b",
+        block_border_color="#475569",
+        block_border_color_dark="#475569",
+        block_label_background_fill="#334155",
+        block_label_background_fill_dark="#334155",
+        block_label_text_color="#f8fafc",
+        block_label_text_color_dark="#f8fafc",
+        block_title_text_color="#f8fafc",
+        block_title_text_color_dark="#f8fafc",
+        panel_background_fill="#1e293b",
+        panel_background_fill_dark="#1e293b",
+        panel_border_color="#475569",
+        panel_border_color_dark="#475569",
+        input_background_fill="#0f172a",
+        input_background_fill_dark="#0f172a",
+        input_border_color="#475569",
+        input_border_color_dark="#475569",
+        input_placeholder_color="#94a3b8",
+        input_placeholder_color_dark="#94a3b8",
+        table_even_background_fill="#1e293b",
+        table_even_background_fill_dark="#1e293b",
+        table_odd_background_fill="#0f172a",
+        table_odd_background_fill_dark="#0f172a",
+        table_text_color="#f8fafc",
+        table_text_color_dark="#f8fafc",
+        table_border_color="#475569",
+        table_border_color_dark="#475569",
+        checkbox_label_background_fill="#1e293b",
+        checkbox_label_background_fill_dark="#1e293b",
+        checkbox_label_background_fill_hover="#334155",
+        checkbox_label_background_fill_hover_dark="#334155",
+        checkbox_label_text_color="#f8fafc",
+        checkbox_label_text_color_dark="#f8fafc",
+        checkbox_label_text_color_selected="#ffffff",
+        checkbox_label_text_color_selected_dark="#ffffff",
+        button_secondary_background_fill="#334155",
+        button_secondary_background_fill_dark="#334155",
+        button_secondary_background_fill_hover="#475569",
+        button_secondary_background_fill_hover_dark="#475569",
+        button_secondary_text_color="#f8fafc",
+        button_secondary_text_color_dark="#f8fafc",
+        button_primary_text_color="#ffffff",
+        button_primary_text_color_dark="#ffffff",
+        border_color_primary="#475569",
+        border_color_primary_dark="#475569",
     )
 
 
@@ -151,27 +336,27 @@ def build_app() -> gr.Blocks:
     selected_account = live_accounts[0] if live_accounts else default_account_choice()
     selected_portfolio = default_portfolio_choice(selected_account)
 
+    default_theme = settings.theme_name.strip().lower()
+    theme_head_script = (
+        "<script>(() => {"
+        "const key='portfolio_tracker_theme';"
+        "const allowed=['base','soft','monochrome','glass','ocean'];"
+        f"const fallback='{default_theme}';"
+        "const saved=String(localStorage.getItem(key) || fallback).toLowerCase();"
+        "const selected=allowed.includes(saved) ? saved : fallback;"
+        "const classes=['theme-base','theme-soft','theme-monochrome','theme-glass','theme-ocean'];"
+        "document.documentElement.classList.remove(...classes);"
+        "document.documentElement.classList.add('theme-' + selected);"
+        "localStorage.setItem(key, selected);"
+        "})();</script>"
+    )
+
     with gr.Blocks(
         title="Portfolio Tracker",
         theme=_build_theme(settings.theme_name),
         css=APP_THEME_CSS,
+        head=theme_head_script,
     ) as app:
-        default_theme = settings.theme_name.strip().lower()
-        gr.HTML(
-            (
-                "<script>(() => {"
-                "const key='portfolio_tracker_theme';"
-                "const allowed=['base','soft','monochrome','glass','ocean'];"
-                f"const fallback='{default_theme}';"
-                "const saved=String(localStorage.getItem(key) || fallback).toLowerCase();"
-                "const selected=allowed.includes(saved) ? saved : fallback;"
-                "const classes=['theme-base','theme-soft','theme-monochrome','theme-glass','theme-ocean'];"
-                "document.documentElement.classList.remove(...classes);"
-                "document.documentElement.classList.add('theme-' + selected);"
-                "localStorage.setItem(key, selected);"
-                "})();</script>"
-            )
-        )
         with gr.Row():
             with gr.Column(scale=5):
                 if APP_TITLE_ICON_DATA_URI:
