@@ -103,7 +103,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install and verify Windows application
         if: runner.os == 'Windows'
-        timeout-minutes: 5
+        timeout-minutes: 8
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force build/verification-logs | Out-Null

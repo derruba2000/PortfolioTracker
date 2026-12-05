@@ -215,6 +215,8 @@ def cmd_verify(target_dir: Path | None, static_only: bool) -> int:
             db_path = tmp_path / "smoke.sqlite3"
             env = os.environ.copy()
             env["DATABASE_PATH"] = str(db_path)
+            env["GRADIO_ANALYTICS_ENABLED"] = "False"
+            env["PYTHONUNBUFFERED"] = "1"
 
             init_db_bin = out_dir / f"portfolio-init-db{suffix}"
             seed_db_bin = out_dir / f"portfolio-seed-db{suffix}"
@@ -239,45 +241,56 @@ def cmd_verify(target_dir: Path | None, static_only: bool) -> int:
 
             port = _pick_free_port()
             url = f"http://127.0.0.1:{port}/"
-            proc = subprocess.Popen(
-                [str(app_bin), "--host", "127.0.0.1", "--port", str(port)],
-                cwd=str(tmp_path),
-                env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-            )
-            try:
-                deadline = time.monotonic() + 60.0
-                ready = False
-                last_error = ""
-                while time.monotonic() < deadline:
-                    if proc.poll() is not None:
-                        stdout, stderr = proc.communicate(timeout=5)
-                        raise SystemExit(
-                            f"{app_bin.name} exited prematurely ({proc.returncode}):\n{stdout}\n{stderr}"
-                        )
-                    try:
-                        with urllib.request.urlopen(url, timeout=3) as resp:
-                            body = resp.read().decode("utf-8", errors="replace")
-                            if resp.status == 200 and "Portfolio Tracker" in body:
-                                ready = True
-                                break
-                    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-                        last_error = str(exc)
-                        time.sleep(0.5)
-                if not ready:
-                    raise SystemExit(
-                        f"{app_bin.name} did not serve HTTP 200 on {url} within 60s ({last_error})"
-                    )
-                print(f"  [Live HTTP OK] {app_bin.name} served HTTP 200 at {url}", flush=True)
-            finally:
-                proc.terminate()
+            smoke_log = tmp_path / "app_smoke.log"
+            with smoke_log.open("w", encoding="utf-8", errors="replace") as log_fh:
+                proc = subprocess.Popen(
+                    [str(app_bin), "--host", "127.0.0.1", "--port", str(port)],
+                    cwd=str(tmp_path),
+                    env=env,
+                    stdout=log_fh,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                )
                 try:
-                    proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait(timeout=5)
+                    deadline = time.monotonic() + 120.0
+                    ready = False
+                    last_error = ""
+                    while time.monotonic() < deadline:
+                        if proc.poll() is not None:
+                            log_text = smoke_log.read_text(encoding="utf-8", errors="replace") if smoke_log.is_file() else ""
+                            raise SystemExit(
+                                f"{app_bin.name} exited prematurely ({proc.returncode}):\n{log_text}"
+                            )
+                        try:
+                            with urllib.request.urlopen(url, timeout=3) as resp:
+                                body = resp.read().decode("utf-8", errors="replace")
+                                if resp.status == 200 and "Portfolio Tracker" in body:
+                                    ready = True
+                                    break
+                        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                            last_error = str(exc)
+                            time.sleep(0.5)
+                    if not ready:
+                        proc.terminate()
+                        try:
+                            proc.wait(timeout=10)
+                        except subprocess.TimeoutExpired:
+                            proc.kill()
+                            proc.wait(timeout=5)
+                        log_text = smoke_log.read_text(encoding="utf-8", errors="replace") if smoke_log.is_file() else ""
+                        raise SystemExit(
+                            f"{app_bin.name} did not serve HTTP 200 on {url} within 120s ({last_error})\n"
+                            f"APP LOG:\n{log_text}"
+                        )
+                    print(f"  [Live HTTP OK] {app_bin.name} served HTTP 200 at {url}", flush=True)
+                finally:
+                    if proc.poll() is None:
+                        proc.terminate()
+                        try:
+                            proc.wait(timeout=10)
+                        except subprocess.TimeoutExpired:
+                            proc.kill()
+                            proc.wait(timeout=5)
     except OSError as exc:
         if getattr(exc, "winerror", None) == 4551:
             print(
