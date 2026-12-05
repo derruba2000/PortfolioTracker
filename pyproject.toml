@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "portfolio-management"
-version = "0.1.0"
+version = "1.0.0"
 description = "Local portfolio management app with SQLite, SQLAlchemy, Pandas, and Gradio."
 authors = ["joaoramo"]
 readme = "README.md"
